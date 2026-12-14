@@ -4,7 +4,8 @@
 // three missions. This program copies game/ and screenshots/ from beside this file to /output and
 // writes /output/dossier.json, the summary the judge reads, with the vendored make.fun library.
 // The screenshots are real renders of the game's own scenes (game/src/shots.js), retaken with
-// `node tools/shoot.mjs`.
+// `node tools/shoot.mjs`; `node tools/simulate.mjs` fights every mission AI against AI as a check
+// of the rules. Nothing here touches the network, and two runs write the same bytes.
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
