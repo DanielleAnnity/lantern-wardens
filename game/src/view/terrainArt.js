@@ -198,6 +198,20 @@ export function drawTileBlock(ctx, tile, cx, cy) {
   ctx.fillStyle = g;
   diamondPath(ctx, cx, cy);
   ctx.fill();
+  // A faint checker makes single tiles countable at a glance.
+  if ((tile.x + tile.y) % 2 === 0) {
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.045)';
+    ctx.fill();
+  }
+  // Rim light on the top edges facing the moon.
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.10)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(cx - TILE.w / 2, cy);
+  ctx.lineTo(cx, cy - TILE.h / 2);
+  ctx.lineTo(cx + TILE.w / 2, cy);
+  ctx.stroke();
+  diamondPath(ctx, cx, cy);
   ctx.strokeStyle = 'rgba(10, 12, 18, 0.28)';
   ctx.lineWidth = 1;
   ctx.stroke();

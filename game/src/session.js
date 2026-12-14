@@ -8,8 +8,9 @@ import { createPlayback } from './view/playback.js';
 import { createEffects } from './view/effects.js';
 import { createUi } from './ui/controller.js';
 import { drawBoard } from './view/boardView.js';
+import { unitScreen } from './view/playback.js';
 import {
-  drawActionBar, drawBanner, drawForecast, drawLog, drawObjective, drawTerrainInfo, drawTurnOrder, drawUnitCard,
+  drawTargetBadge, drawActionBar, drawBanner, drawForecast, drawLog, drawObjective, drawTerrainInfo, drawTurnOrder, drawUnitCard,
 } from './view/hud.js';
 import { drawHelp, drawResult } from './view/screens.js';
 
@@ -56,6 +57,13 @@ export function drawSession(ctx, game, opts = {}) {
   const { battle, ui, time } = game;
   drawBoard(ctx, sceneOf(game));
   if (opts.boardOnly) return;
+  if (ui.badges && ui.mode === 'target') {
+    for (const b of ui.badges) {
+      const unit = battle.unitById(b.unitId);
+      const p = unitScreen(game.playback, battle, game.layout, unit);
+      drawTargetBadge(ctx, p.x, p.y - (unit.boss ? 112 : 90), b.hit, b.kills);
+    }
+  }
   if (!battle.outcome) drawTurnOrder(ctx, battle, time);
   drawObjective(ctx, battle);
   const active = battle.active;

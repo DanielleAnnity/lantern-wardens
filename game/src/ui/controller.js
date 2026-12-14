@@ -69,6 +69,7 @@ function threatOf(battle, foe) {
 
 /** Drop every hover preview: path, forecast, area, threat and the overlays built from them. */
 function clearPreview(ui) {
+  ui.badges = null;
   ui.path = null;
   ui.forecast = null;
   ui.area = null;
@@ -83,6 +84,7 @@ export function setupTurn(game) {
   const unit = battle.active;
   ui.turnOf = unit.id;
   ui.action = null;
+  ui.badges = null;
   ui.forecast = null;
   ui.path = null;
   ui.area = null;
@@ -90,7 +92,7 @@ export function setupTurn(game) {
     ui.mode = 'move';
     ui.reach = reachableTiles(battle, unit);
     ui.targets = null;
-    ui.hint = unit.acted ? 'Move, or press Space to end the turn.' : 'Click a blue tile to move, or pick an action (1-3). Space ends the turn.';
+    ui.hint = unit.acted ? 'Move, R to turn, or Space to end the turn.' : 'Click a blue tile to move or a foe to strike, 1-3 for actions. R turns, D shows danger.';
   } else if (!unit.acted) {
     ui.reach = null;
     const targets = attackTargets(battle, unit);
@@ -130,6 +132,7 @@ export function selectAction(game, id) {
   ui.mode = 'target';
   ui.action = id;
   ui.targets = targetsFor(battle, unit, id);
+  ui.badges = targetBadges(battle, unit, id, ui.targets);
   ui.reach = null;
   ui.path = null;
   const name = id === 'attack' ? unit.attackName : ability.name;
@@ -149,6 +152,7 @@ function cancel(game) {
       ui.mode = 'menu';
       ui.action = null;
       ui.targets = null;
+      ui.badges = null;
       ui.forecast = null;
       ui.area = null;
       ui.hint = ui.baseHint = 'Pick an action (1-3), U to undo the move, or Space to end the turn.';
@@ -159,6 +163,8 @@ function cancel(game) {
 
 function afterAction(game) {
   const { battle, ui } = game;
+  ui.danger = null;
+  ui.badges = null;
   ui.mode = 'busy';
   ui.forecast = null;
   ui.area = null;
@@ -266,9 +272,47 @@ export function updateHover(game, tile) {
   refreshOverlays(game);
 }
 
+/** The hit chance over every foe a strike could land on, so targets compare at a glance. */
+function targetBadges(battle, unit, id, targets) {
+  const ability = ABILITIES[id];
+  if (ability && ability.target !== 'enemy') return null;
+  const opts = id === 'attack' ? {} : strikeOptions(id, unit);
+  return targets
+    .map((t) => battle.unitAt(t.x, t.y))
+    .filter((u) => u && u.team !== unit.team)
+    .map((u) => {
+      const f = forecastAttack(battle, unit, u, opts);
+      return { unitId: u.id, hit: f.hit, kills: f.kills };
+    });
+}
+
+/** Turn the active Warden a quarter (1) or back (3): the side it shows the Hollow matters. */
+function turnUnit(game, step) {
+  const unit = game.battle.active;
+  unit.facing = (unit.facing + step) % 4;
+  game.sfx.play('select');
+  game.ui.danger = null;
+  refreshOverlays(game);
+}
+
+/** Every tile any living Hollow can strike next turn (the D key). */
+export function dangerZone(battle) {
+  const out = new Map();
+  for (const foe of battle.units) {
+    if (foe.team !== 'hollow' || foe.hp <= 0) continue;
+    for (const t of threatOf(battle, foe)) out.set(tileKey(t.x, t.y), t);
+  }
+  return [...out.values()];
+}
+
 export function refreshOverlays(game) {
   const { ui, battle } = game;
   const regions = [];
+  if (game.showDanger && !battle.outcome) {
+    ui.danger = ui.danger && ui.dangerTurn === battle.stats.turns ? ui.danger : dangerZone(battle);
+    ui.dangerTurn = battle.stats.turns;
+    regions.push(['threat', ui.danger]);
+  }
   if (ui.threat) regions.push(['threat', ui.threat]);
   if (ui.mode === 'move' && ui.reach) regions.push(['move', [...ui.reach.values()]]);
   if (ui.mode === 'target' && ui.targets) {
@@ -348,6 +392,12 @@ export function handleBattleInput(game, input) {
       game.speed = game.speed > 1 ? 1 : 2.5;
       continue;
     }
+    if (key === 'd') {
+      game.showDanger = !game.showDanger;
+      ui.danger = null;
+      refreshOverlays(game);
+      continue;
+    }
     if (game.showHelp && key === 'Escape') {
       game.showHelp = false;
       continue;
@@ -359,6 +409,7 @@ export function handleBattleInput(game, input) {
     if (hot) selectAction(game, hot.id);
     else if (key === 'Escape') cancel(game);
     else if (key === 'u') undoMove(game);
+    else if (key === 'r' || key === 'e' || key === 'q') turnUnit(game, key === 'q' ? 3 : 1);
     else if (key === 'Enter') clickTile(game, ui.hover);
     else if (key === 'Tab') {
       const list = ui.targets ?? attackTargets(battle, unit);

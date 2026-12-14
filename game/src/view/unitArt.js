@@ -233,7 +233,7 @@ const ART = {
 export function drawUnit(ctx, unit, x, y, opts = {}) {
   const t = opts.time ?? 0;
   const ring = unit.team === 'wardens' ? PALETTE.warden : PALETTE.hollow;
-  const scale = unit.boss ? 1.05 : 1;
+  const scale = unit.boss ? 1.12 : 1.1;
   ctx.save();
   ctx.globalAlpha = opts.alpha ?? 1;
   ellipse(ctx, x, y + 2, 20 * scale, 9 * scale, 'rgba(0,0,0,0.35)');
@@ -257,13 +257,36 @@ export function drawUnit(ctx, unit, x, y, opts = {}) {
   }
   ctx.translate(x, y);
   ctx.scale(scale * (opts.flip ? -1 : 1), scale);
-  ART[unit.art](ctx, t + unit.id * 0.7);
-  if (opts.flash) {
-    ctx.globalCompositeOperation = 'source-atop';
-    ctx.fillStyle = `rgba(255,255,255,${opts.flash})`;
-    ctx.fillRect(-40, -100, 80, 110);
-  }
+  // A soft team-coloured rim keeps dark Hollow and blue Wardens readable on any ground.
+  ctx.shadowColor = unit.team === 'wardens' ? 'rgba(120, 190, 255, 0.55)' : 'rgba(255, 90, 110, 0.55)';
+  ctx.shadowBlur = opts.active ? 12 : 7;
+  if (opts.flash > 0) drawFlashed(ctx, unit, t + unit.id * 0.7, opts.flash);
+  else ART[unit.art](ctx, t + unit.id * 0.7);
+  ctx.shadowBlur = 0;
   ctx.restore();
+}
+
+// A struck unit blinks white. The tint is laid over the sprite alone on a small canvas of its own:
+// 'source-atop' on the board itself would whiten the tiles behind the unit too.
+const SPRITE = { w: 140, h: 170, ox: 70, oy: 150, res: 2 };
+let spriteCanvas = null;
+
+function drawFlashed(ctx, unit, t, flash) {
+  if (!spriteCanvas) {
+    spriteCanvas = document.createElement('canvas');
+    spriteCanvas.width = SPRITE.w * SPRITE.res;
+    spriteCanvas.height = SPRITE.h * SPRITE.res;
+  }
+  const s = spriteCanvas.getContext('2d');
+  s.setTransform(1, 0, 0, 1, 0, 0);
+  s.globalCompositeOperation = 'source-over';
+  s.clearRect(0, 0, spriteCanvas.width, spriteCanvas.height);
+  s.setTransform(SPRITE.res, 0, 0, SPRITE.res, SPRITE.ox * SPRITE.res, SPRITE.oy * SPRITE.res);
+  ART[unit.art](s, t);
+  s.globalCompositeOperation = 'source-atop';
+  s.fillStyle = `rgba(255, 255, 255, ${Math.min(1, flash) * 0.85})`;
+  s.fillRect(-SPRITE.ox, -SPRITE.oy, SPRITE.w, SPRITE.h);
+  ctx.drawImage(spriteCanvas, -SPRITE.ox, -SPRITE.oy, SPRITE.w, SPRITE.h);
 }
 
 const STATUS_ICONS = [

@@ -280,6 +280,22 @@ export function drawBanner(ctx, banner) {
   ctx.restore();
 }
 
+/** A small hit-chance tag over each foe in reach of the chosen strike. */
+export function drawTargetBadge(ctx, x, y, hit, kills) {
+  const label = `${hit}%`;
+  ctx.font = 'bold 12px sans-serif';
+  const w = ctx.measureText(label).width + (kills ? 34 : 14);
+  ctx.fillStyle = 'rgba(16, 20, 32, 0.92)';
+  ctx.strokeStyle = kills ? PALETTE.crit : PALETTE.attackEdge;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(x - w / 2, y - 11, w, 18, 5);
+  ctx.fill();
+  ctx.stroke();
+  text(ctx, label, x - (kills ? 10 : 0), y + 3, { font: 'bold 12px sans-serif', align: 'center', color: hit >= 75 ? '#8af0a8' : hit >= 50 ? PALETTE.gold : '#ff8a8a' });
+  if (kills) text(ctx, 'KO', x + w / 2 - 11, y + 3, { font: 'bold 10px sans-serif', align: 'center', color: PALETTE.crit });
+}
+
 export function terrainAt(battle, tile) {
   return tile ? tileAt(battle.board, tile.x, tile.y) : null;
 }

@@ -11,20 +11,70 @@ import { drawUnit, drawUnitBar } from './unitArt.js';
 import { displayOf } from './playback.js';
 import { drawEffects } from './effects.js';
 
-function drawBackdrop(ctx, time) {
+/** Night over the fen: a moonlit sky, a glow behind the board, mist banks and drifting motes. */
+function drawBackdrop(ctx, time, layout, board) {
   const g = ctx.createLinearGradient(0, 0, 0, VIEW.height);
-  g.addColorStop(0, '#1a2133');
-  g.addColorStop(0.55, '#121726');
-  g.addColorStop(1, '#0b0e16');
+  g.addColorStop(0, '#1d2740');
+  g.addColorStop(0.5, '#141b2c');
+  g.addColorStop(1, '#0a0d15');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, VIEW.width, VIEW.height);
-  // drifting fen motes
-  for (let i = 0; i < 40; i += 1) {
-    const x = (i * 197 + time * (8 + (i % 5) * 3)) % VIEW.width;
-    const y = (i * 131) % VIEW.height + Math.sin(time + i) * 6;
-    ctx.fillStyle = i % 3 ? 'rgba(160, 220, 200, 0.12)' : 'rgba(255, 210, 120, 0.14)';
-    ctx.fillRect(x, y, 2, 2);
+  const mid = project(layout, (board.width - 1) / 2, (board.height - 1) / 2, 0);
+  const halo = ctx.createRadialGradient(mid.x, mid.y - 40, 40, mid.x, mid.y - 40, 520);
+  halo.addColorStop(0, 'rgba(120, 170, 190, 0.22)');
+  halo.addColorStop(0.6, 'rgba(60, 90, 120, 0.08)');
+  halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = halo;
+  ctx.fillRect(0, 0, VIEW.width, VIEW.height);
+  // the moon, low over the far corner
+  const moon = ctx.createRadialGradient(1150, 120, 4, 1150, 120, 90);
+  moon.addColorStop(0, 'rgba(240, 236, 210, 0.5)');
+  moon.addColorStop(0.15, 'rgba(240, 236, 210, 0.18)');
+  moon.addColorStop(1, 'rgba(240, 236, 210, 0)');
+  ctx.fillStyle = moon;
+  ctx.fillRect(1060, 30, 180, 180);
+  // the board's shadow on the marsh below
+  const corners = [
+    project(layout, -0.5, -0.5, -1.6),
+    project(layout, board.width - 0.5, -0.5, -1.6),
+    project(layout, board.width - 0.5, board.height - 0.5, -1.6),
+    project(layout, -0.5, board.height - 0.5, -1.6),
+  ];
+  ctx.save();
+  ctx.filter = 'blur(14px)';
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+  ctx.beginPath();
+  corners.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y + 14) : ctx.moveTo(p.x, p.y + 14)));
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+  // mist banks drifting along the bottom
+  for (let i = 0; i < 5; i += 1) {
+    const x = ((i * 300 + time * (6 + i * 2)) % (VIEW.width + 400)) - 200;
+    const y = 540 + (i % 3) * 40;
+    const mist = ctx.createRadialGradient(x, y, 10, x, y, 220);
+    mist.addColorStop(0, 'rgba(150, 190, 200, 0.08)');
+    mist.addColorStop(1, 'rgba(150, 190, 200, 0)');
+    ctx.fillStyle = mist;
+    ctx.fillRect(x - 220, y - 220, 440, 440);
   }
+  // drifting fen motes and fireflies
+  for (let i = 0; i < 46; i += 1) {
+    const x = (i * 197 + time * (8 + (i % 5) * 3)) % VIEW.width;
+    const y = ((i * 131) % VIEW.height) + Math.sin(time + i) * 6;
+    const firefly = i % 4 === 0;
+    ctx.fillStyle = firefly ? `rgba(255, 220, 120, ${0.25 + Math.sin(time * 3 + i) * 0.2})` : 'rgba(160, 220, 200, 0.12)';
+    ctx.fillRect(x, y, firefly ? 2.5 : 2, firefly ? 2.5 : 2);
+  }
+}
+
+/** Darken the screen's edges so the eye stays on the board. */
+function drawVignette(ctx) {
+  const v = ctx.createRadialGradient(VIEW.width / 2, VIEW.height / 2, 280, VIEW.width / 2, VIEW.height / 2, 820);
+  v.addColorStop(0, 'rgba(0, 0, 0, 0)');
+  v.addColorStop(1, 'rgba(0, 0, 0, 0.45)');
+  ctx.fillStyle = v;
+  ctx.fillRect(0, 0, VIEW.width, VIEW.height);
 }
 
 /**
@@ -33,7 +83,7 @@ function drawBackdrop(ctx, time) {
  */
 export function drawBoard(ctx, scene) {
   const { battle, layout, order, overlays, playback: pb, time } = scene;
-  drawBackdrop(ctx, time);
+  drawBackdrop(ctx, time, layout, battle.board);
   ctx.save();
   if (scene.fx.shake > 0) ctx.translate((Math.random() - 0.5) * scene.fx.shake, (Math.random() - 0.5) * scene.fx.shake);
 
@@ -81,6 +131,7 @@ export function drawBoard(ctx, scene) {
     }
   }
 
+  drawVignette(ctx);
   for (const { unit, d } of shown) {
     const p = project(layout, d.x, d.y, d.h);
     drawUnitBar(ctx, unit, p.x, p.y, pb.shownHp.get(unit.id) ?? unit.hp);

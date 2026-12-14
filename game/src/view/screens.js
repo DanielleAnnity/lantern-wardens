@@ -127,8 +127,8 @@ const HELP = [
   ['Cover', 'A thicket gives -20% against arrows, -10% against blades. Magic ignores cover. Burning thickets give none.'],
   ['Fire', 'Kindle sets grass, thickets and planks ablaze for 2 rounds: anyone in it burns 3 a turn. Flashpoint does double to the burning. Water douses.'],
   ['Shoves', 'Shield Bash shoves 1 tile: into stone or a body +4, into deep water +8, off a 2-level ledge it falls. Into fire, it ignites.'],
-  ['Danger', 'Hover a Hollow to see every tile it can strike this turn (red outline).'],
-  ['Keys', '1-3 actions · Space end turn · U undo move · Esc cancel · Tab cycle targets · Arrows + Enter move the cursor · F fast · M mute'],
+  ['Danger', 'Hover a Hollow to see every tile it can strike next turn (red outline); D shows the whole Hollow danger zone. R or Q/E turns your unit: guard your back.'],
+  ['Keys', '1-3 actions · Space end turn · U undo move · R/Q/E face · D danger · Esc cancel · Tab targets · Arrows + Enter cursor · F fast · M mute'],
 ];
 
 export function drawHelp(ctx) {

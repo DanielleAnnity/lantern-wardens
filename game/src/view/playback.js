@@ -260,6 +260,7 @@ export function updatePlayback(pb, dt, scene) {
 export function flushPlayback(pb, scene) {
   while (!isIdle(pb)) updatePlayback(pb, 10, scene);
   pb.banner = null;
+  pb.flashes.clear();
 }
 
 export const TILE_SIZE = TILE;

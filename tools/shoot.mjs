@@ -17,7 +17,9 @@ const opt = (name, fallback) => (args.includes(name) ? args[args.indexOf(name) +
 const chromePath = opt('--chrome', 'C:/Program Files/Google/Chrome/Application/chrome.exe');
 const only = opt('--only', null);
 const outDir = resolve(opt('--out', join(root, 'screenshots')));
-const shots = JSON.parse(readFileSync(join(root, 'shots.json'), 'utf8')).filter((s) => !only || s.name.includes(only));
+const listed = JSON.parse(readFileSync(join(root, 'shots.json'), 'utf8'));
+// --only picks listed shots by name, or renders any scene shots.js knows (e.g. --only aim) for a look.
+const shots = only && !listed.some((s) => s.name.includes(only)) ? [{ name: `${only}.jpg`, query: `?shot=${only}` }] : listed.filter((s) => !only || s.name.includes(only));
 
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png' };
 const server = createServer((req, res) => {
@@ -101,6 +103,8 @@ if (args.includes('--play')) {
   for (let i = 0; i < Number(opt('--play', 40)); i += 1) {
     await click(300 + ((i * 137) % 700), 180 + ((i * 89) % 380));
     await wait(500);
+    if (i % 3 === 0) await key('d');
+    await key('r');
     await key('1');
     await key('Tab');
     await key('Enter');

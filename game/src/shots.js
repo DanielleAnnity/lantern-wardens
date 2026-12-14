@@ -11,7 +11,7 @@ import { manhattan, tileAt } from './core/board.js';
 import { canReach } from './core/combat.js';
 import { absorbEvents, flushPlayback, updatePlayback } from './view/playback.js';
 import { updateEffects } from './view/effects.js';
-import { bestStrikeTile, setupTurn, updateHover } from './ui/controller.js';
+import { attackTargets, bestStrikeTile, selectAction, setupTurn, updateHover } from './ui/controller.js';
 import { abilityArea, abilityTargets } from './core/abilityEffects.js';
 import { drawMissionSelect, drawTitle } from './view/screens.js';
 
@@ -60,6 +60,20 @@ function sceneBattle() {
   const target = pick ? pick.foe : foes.sort((a, b) => manhattan(a, unit) - manhattan(b, unit))[0];
   updateHover(game, tileAt(game.battle.board, target.x, target.y));
   return game;
+}
+
+/** The Reedbow with her bow drawn: every foe in range wears its hit chance. */
+function sceneAim() {
+  for (let seed = 1; seed < 40; seed += 1) {
+    const game = createSession(0, seed, SILENT);
+    playUntil(game, (b) => b.round >= 2 && b.active?.cls === 'reedbow' && attackTargets(b, b.active).filter((t) => b.unitAt(t.x, t.y)?.team === 'hollow').length >= 2, 120);
+    if (game.battle.active?.cls !== 'reedbow') continue;
+    settle(game);
+    setupTurn(game);
+    selectAction(game, 'attack');
+    return game;
+  }
+  return sceneBattle();
 }
 
 /** The Kindle aimed at the most Hollow from the Cinderseer's tile, or null. */
@@ -149,7 +163,7 @@ function sceneVictory() {
 
 /** The battle session behind a battle scene (battle, fire, boss or victory). */
 export function stageGame(name) {
-  return ({ battle: sceneBattle, fire: sceneFire, boss: sceneBoss, victory: sceneVictory }[name] ?? sceneBattle)();
+  return ({ battle: sceneBattle, aim: sceneAim, fire: sceneFire, boss: sceneBoss, victory: sceneVictory }[name] ?? sceneBattle)();
 }
 
 /** Stage the named scene; returns { draw(ctx) }. */
